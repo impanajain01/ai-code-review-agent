@@ -1,3 +1,20 @@
+def commentable_lines(diff_text: str) -> dict[str, set[int]]:
+    """
+    Map each filename to the set of NEW-file line numbers that were added.
+
+    GitHub only accepts inline comments on lines that appear in the diff,
+    so we use this to check where the model's findings can actually be posted.
+    """
+    result: dict[str, set[int]] = {}
+    for patched_file in PatchSet(diff_text):
+        if patched_file.is_removed_file:
+            continue
+        lines = result.setdefault(patched_file.path, set())
+        for hunk in patched_file:
+            for line in hunk:
+                if line.is_added and line.target_line_no is not None:
+                    lines.add(line.target_line_no)
+    return result
 """
 Parse a unified diff into reviewable chunks.
 

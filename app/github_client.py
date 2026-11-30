@@ -6,6 +6,30 @@ Auth flow:
   2. Exchange the JWT for an installation access token (grants repo access).
   3. Use the installation token for regular API calls.
 """
+def post_review(
+    owner: str,
+    repo: str,
+    pr_number: int,
+    token: str,
+    body: str,
+    comments: list[dict],
+    commit_sha: str | None = None,
+) -> dict:
+    """Submit a pull request review (summary + inline comments)."""
+    payload = {"body": body, "event": "COMMENT", "comments": comments}
+    if commit_sha:
+        payload["commit_id"] = commit_sha
+
+    response = requests.post(
+        f"{GITHUB_API}/repos/{owner}/{repo}/pulls/{pr_number}/reviews",
+        headers=_headers(token),
+        json=payload,
+        timeout=TIMEOUT,
+    )
+    if not response.ok:
+        # GitHub's error body explains exactly what it rejected - keep it.
+        raise RuntimeError(f"GitHub review failed ({response.status_code}): {response.text}")
+    return response.json()
 
 import os
 import time
